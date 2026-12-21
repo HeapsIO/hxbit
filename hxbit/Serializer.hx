@@ -1014,7 +1014,7 @@ class Serializer {
 
 	function isNullable( t : Schema.FieldType ) {
 		return switch( t ) {
-		case PInt, PFloat, PBool, PFlags(_), PInt64: false;
+		case PInt, PFloat, PDouble, PBool, PFlags(_), PInt64: false;
 		case PAlias(t), PAliasCDB(t), PNoSave(t):
 			return isNullable(t);
 		default: true;
