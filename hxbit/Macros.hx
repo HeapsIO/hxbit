@@ -108,11 +108,11 @@ private enum Condition {
 class Macros {
 
 	static var PREFIX_VARS : Map<String,Bool> = null;
-	public static var IGNORED_META : Map<String,Bool> = new Map();
-	public static var VISIBILITY_VALUES : Array<String> = [];
+	@:persistent public static var IGNORED_META : Map<String,Bool> = new Map();
+	@:persistent public static var VISIBILITY_VALUES : Array<String> = [];
 
 	/** Generate game-specific property getters, mostly to be used in networkAllow() **/
-	public static var CUSTOM_GETTERS : Array<{name: String, ret: ComplexType, func : {id: Int, name: String, field: Field} -> Dynamic }> = [];
+	@:persistent public static var CUSTOM_GETTERS : Array<{name: String, ret: ComplexType, func : {id: Int, name: String, field: Field} -> Dynamic }> = [];
 
 	@:persistent static var SERIALIZABLES : Map<String,String> = [];
 	@:persistent static var UNSERIALIZABLES : Map<String,Bool> = [];
@@ -1058,6 +1058,7 @@ class Macros {
 			return null;
 		}
 
+		#if haxe6 if( sup != null ) Context.buildType(TInst(sup.t, sup.params)); #end
 		var supClass = sup == null ? null : sup.t.get();
 		if( supClass != null && supClass.meta.has(":prefixVar") && !cl.meta.has(":prefixVar") ) {
 			for( v in supClass.meta.extract(":prefixVar") )
@@ -1851,9 +1852,6 @@ class Macros {
 		if( cl.isInterface )
 			return null;
 
-		var clName = Context.getLocalClass().toString();
-		SERIALIZABLES.set(clName, getNativePath(cl));
-
 		if(fields == null)
 			fields = Context.getBuildFields();
 		var toSerialize = [];
@@ -1864,6 +1862,9 @@ class Macros {
 		{
 			var sup = cl.superClass;
 			while( sup != null ) {
+				#if haxe6
+				Context.buildType(TInst(sup.t, sup.params));
+				#end
 				var c = sup.t.get();
 				for( m in c.meta.get() )
 					switch( m.name)  {
@@ -2956,7 +2957,8 @@ class Macros {
 			try {
 				return Context.getType("hxbit." + name).toComplexType();
 			} catch( e : Dynamic ) {
-				var pos = Context.currentPos();
+				// not the current position, which depends on the typing order
+				var pos = (macro null).pos;
 				var pt = p.t;
 
 				var hasProxy = false;
@@ -3091,7 +3093,8 @@ class Macros {
 			try {
 				return Context.getType("hxbit." + name).toComplexType();
 			} catch( e : Dynamic ) {
-				var pos = Context.currentPos();
+				// not the current position, which depends on the typing order
+				var pos = (macro null).pos;
 				var tfields : Array<Field> = [];
 				for( f in fields ) {
 					var ro = buildReadOnlyType(f.type);
